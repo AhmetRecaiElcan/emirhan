@@ -58,11 +58,9 @@ class TransactionService {
     await _transactionsRef.doc(transactionId).delete();
   }
 
-  // Giriş yapan kullanıcının işlemlerini temizle (toplu silme)
-  Future<void> clearAllTransactions(String userId) async {
-    final snapshot = await _transactionsRef
-        .where('fromUserId', isEqualTo: userId)
-        .get();
+  // Tüm işlemleri temizle (toplu silme)
+  Future<void> clearAllTransactions() async {
+    final snapshot = await _transactionsRef.get();
     final docs = snapshot.docs;
     if (docs.isEmpty) return;
 

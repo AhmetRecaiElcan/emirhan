@@ -69,7 +69,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           ],
         ),
         content: const Text(
-          'Yalnızca bu kullanıcıya ait işlem kayıtları veritabanından kalıcı olarak silinecektir.\n\nBu işlem geri alınamaz. Emin misiniz?',
+          'Tüm işlem kayıtları veritabanından kalıcı olarak silinecektir.\n\nBu işlem geri alınamaz. Emin misiniz?',
           style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
         ),
         actions: [
@@ -89,7 +89,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               ),
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Evet, İşlemlerimi Sil'),
+            child: const Text('Evet, Tümünü Sil'),
           ),
         ],
       ),
@@ -106,7 +106,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         if (user == null) {
           throw StateError('İşlemleri silmek için giriş yapmalısınız.');
         }
-        await _transactionService.clearAllTransactions(user.uid);
+        await _transactionService.clearAllTransactions();
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -114,7 +114,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               children: [
                 Icon(Icons.check_circle_outline, color: AppTheme.successColor),
                 SizedBox(width: 10),
-                Text('Bu kullanıcıya ait tüm işlemler başarıyla silindi'),
+                Text('Tüm işlemler başarıyla silindi'),
               ],
             ),
             backgroundColor: AppTheme.cardColor,
@@ -324,7 +324,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                     ),
                               const SizedBox(width: 8),
                               const Text(
-                                'İşlemlerimi Temizle',
+                                'İşlemleri Temizle',
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 13,

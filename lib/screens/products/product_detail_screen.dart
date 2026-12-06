@@ -147,7 +147,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ? _products[_currentIndex]
         : widget.product;
     final authService = Provider.of<AuthService>(context);
-    final isOwner = authService.currentUser?.uid == currentProduct.createdBy;
+    final isSignedIn = authService.currentUser != null;
 
     return Focus(
       focusNode: _focusNode,
@@ -260,7 +260,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ),
                         ),
                       ],
-                      if (isOwner)
+                      if (isSignedIn)
                         IconButton(
                           onPressed: () {
                             Navigator.of(context).push(
@@ -283,7 +283,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             ),
                           ),
                         ),
-                      if (isOwner)
+                      if (isSignedIn)
                         IconButton(
                           onPressed: () => _showDeleteDialog(
                             context,
@@ -330,11 +330,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             key: ValueKey(_products[index].id),
                             product: _products[index],
                             firestoreService: _firestoreService,
-                            onDelete: (prod) => _showDeleteDialog(
-                              context,
-                              _firestoreService,
-                              prod,
-                            ),
+                            onProductRemoved: (prod) =>
+                                _handleProductRemoved(prod.id),
                           );
                         },
                       ),
@@ -441,6 +438,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
+  void _handleProductRemoved(String productId) {
+    if (!mounted) return;
+    if (_products.length <= 1) {
+      Navigator.pop(context);
+    } else {
+      setState(() {
+        _products.removeWhere((p) => p.id == productId);
+        if (_currentIndex >= _products.length) {
+          _currentIndex = _products.length - 1;
+        }
+      });
+    }
+  }
+
   void _showDeleteDialog(
     BuildContext context,
     FirestoreService firestoreService,
@@ -470,16 +481,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               await firestoreService.deleteProduct(productToDelete.id);
               await StorageService().deleteProductImage(productToDelete.id);
               if (context.mounted) {
-                if (_products.length <= 1) {
-                  Navigator.pop(context);
-                } else {
-                  setState(() {
-                    _products.removeWhere((p) => p.id == productToDelete.id);
-                    if (_currentIndex >= _products.length) {
-                      _currentIndex = _products.length - 1;
-                    }
-                  });
-                }
+                _handleProductRemoved(productToDelete.id);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Ürün silindi'),
@@ -502,13 +504,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 class _ProductDetailContent extends StatelessWidget {
   final ProductModel product;
   final FirestoreService firestoreService;
-  final void Function(ProductModel) onDelete;
+  final void Function(ProductModel) onProductRemoved;
 
   const _ProductDetailContent({
     super.key,
     required this.product,
     required this.firestoreService,
-    required this.onDelete,
+    required this.onProductRemoved,
   });
 
   @override
@@ -520,8 +522,7 @@ class _ProductDetailContent extends StatelessWidget {
       stream: firestoreService.getProductStream(product.id),
       builder: (context, productSnapshot) {
         final currentProduct = productSnapshot.data ?? product;
-        final isOwner =
-            authService.currentUser?.uid == currentProduct.createdBy;
+        final isSignedIn = authService.currentUser != null;
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -784,8 +785,8 @@ class _ProductDetailContent extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 20),
-                  // Stok azaltma butonu (sadece ürün sahibi)
-                  if (isOwner) ...[
+                  // Stok azaltma ve düzenleme butonları (tüm giriş yapmış kullanıcılar)
+                  if (isSignedIn) ...[
                     SizedBox(
                       width: double.infinity,
                       height: 54,
@@ -801,7 +802,7 @@ class _ProductDetailContent extends StatelessWidget {
                                       ),
                                     );
                                 if (deleted == true && context.mounted) {
-                                  onDelete(currentProduct);
+                                  onProductRemoved(currentProduct);
                                 }
                               }
                             : null,

@@ -20,10 +20,8 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
         && request.resource.data.createdBy == request.auth.uid;
-      allow update: if isSignedIn()
-        && resource.data.createdBy == request.auth.uid;
-      allow delete: if isSignedIn()
-        && resource.data.createdBy == request.auth.uid;
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn();
     }
 
     match /transactions/{transactionId} {
@@ -31,7 +29,7 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && request.resource.data.fromUserId == request.auth.uid;
       allow update: if false;
-      allow delete: if isOwner(resource.data.fromUserId);
+      allow delete: if isSignedIn();
     }
   }
 }
